@@ -1,0 +1,22 @@
+{
+  "name": "car-game",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "mapa": "node scripts/pobierz-mape.js",
+    "auto": "node scripts/przygotuj-auto.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "meshoptimizer": "^1.3.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

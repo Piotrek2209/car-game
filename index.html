@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#9cc8ea" />
+    <title>Roadster po gminie Mstów</title>
+    <link rel="stylesheet" href="/src/styl.css" />
+  </head>
+  <body>
+    <canvas id="gra" role="img" aria-label="Widok gry: auto na ulicach Mstowa"></canvas>
+    <p id="komunikat" role="status" aria-live="polite" hidden></p>
+    <p id="predkosc" hidden><span id="predkosc-liczba">0</span>&nbsp;km/h</p>
+    <p id="sterowanie">
+      <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> lub strzałki: gaz, hamulec (na postoju: wsteczny) i&nbsp;skręt
+      · <kbd>R</kbd> powrót na środek drogi
+      · przeciągnij myszą, żeby obrócić kamerę
+    </p>
+    <p id="zrodlo">
+      Mapa: ©&nbsp;autorzy
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" translate="no">OpenStreetMap</a>
+    </p>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
