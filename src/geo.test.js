@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { RYNEK, naMetry } from './geo.js';
+import { RYNEK, naMetry, naStopnie } from './geo.js';
 
 // Założenia:
 // - wejście: szerokość i długość geograficzna w stopniach (WGS84), okolice Mstowa
@@ -27,5 +27,14 @@ describe('naMetry', () => {
     expect(p.z).toBeCloseTo(0, 6);
     expect(p.x).toBeGreaterThan(699);
     expect(p.x).toBeLessThan(707);
+  });
+});
+
+describe('naStopnie', () => {
+  it('odwraca naMetry', () => {
+    const { lat, lon } = naStopnie(1234.5, -987.6);
+    const p = naMetry(lat, lon);
+    expect(p.x).toBeCloseTo(1234.5, 6);
+    expect(p.z).toBeCloseTo(-987.6, 6);
   });
 });

@@ -11,9 +11,10 @@ const MAX_POCHYLENIE = 1.35;
 const SZYBKOSC_DOGANIANIA = 4;
 const CZULOSC_MYSZY = 0.006; // radiany na piksel
 const SZYBKOSC_POWROTU = 1.5;
+const MIN_NAD_ZIEMIA = 0.8; // m; kamera nie wchodzi pod zbocze
 const PREDKOSC_POWROTU = 2; // m/s; wolniej niż to kamera zostaje tam, gdzie ją ustawiono
 
-export function utworzKamereZaAutem(kamera, stan, plotno) {
+export function utworzKamereZaAutem(kamera, stan, plotno, teren) {
   let kat = stan.kierunek;
   let obrot = 0;
   let pochylenie = POCHYLENIE;
@@ -41,7 +42,8 @@ export function utworzKamereZaAutem(kamera, stan, plotno) {
   plotno.addEventListener('pointercancel', pusc);
 
   return {
-    aktualizuj(stan, dt) {
+    // wysokoscAuta: na jakiej wysokości stoi auto.
+    aktualizuj(stan, dt, wysokoscAuta) {
       const roznica = Math.atan2(Math.sin(stan.kierunek - kat), Math.cos(stan.kierunek - kat));
       kat += roznica * (1 - Math.exp(-SZYBKOSC_DOGANIANIA * dt));
 
@@ -54,12 +56,11 @@ export function utworzKamereZaAutem(kamera, stan, plotno) {
 
       const p = przod(kat + obrot);
       const wTyl = Math.cos(pochylenie) * ODLEGLOSC;
-      kamera.position.set(
-        stan.x - p.x * wTyl,
-        WYSOKOSC_CELU + Math.sin(pochylenie) * ODLEGLOSC,
-        stan.z - p.z * wTyl,
-      );
-      kamera.lookAt(stan.x, WYSOKOSC_CELU, stan.z);
+      const x = stan.x - p.x * wTyl;
+      const z = stan.z - p.z * wTyl;
+      const y = wysokoscAuta + WYSOKOSC_CELU + Math.sin(pochylenie) * ODLEGLOSC;
+      kamera.position.set(x, Math.max(y, teren.wysokosc(x, z) + MIN_NAD_ZIEMIA), z);
+      kamera.lookAt(stan.x, wysokoscAuta + WYSOKOSC_CELU, stan.z);
     },
   };
 }

@@ -7,13 +7,11 @@ const POL_DLUGOSCI = 1.9;
 const POL_SZEROKOSCI = 0.85;
 // Powyżej tej wartości (ok. 50° do krawędzi) uderzenie liczy się jako czołowe.
 const PROG_CZOLOWEGO = 0.75;
-const ODBICIE = 0.25; // jaka część prędkości zostaje po uderzeniu czołowym
-const STRATA_PRZY_OTARCIU = 0.8;
-const PREDKOSC_PRZEPYCHANIA = 3; // m/s; wolniej niż to auto nie odbija się, tylko obraca
-const OBROT_PRZY_PRZEPYCHANIU = 1.6; // rad/s
+const ODBICIE = 0.08; // jaka część prędkości zostaje po uderzeniu czołowym
+const MAX_ODBICIE = 1.5; // m/s; szybciej auto nie odskoczy nawet po mocnym uderzeniu
+const TARCIE_O_KRAWEDZ = 6; // 1/s; jak szybko otarcie o krawędź wytraca prędkość
 const ZAPAS = 0.002; // m; tyle w głąb drogi wsuwamy róg po zderzeniu
 const MAX_POPRAWEK = 12;
-const UDZIAL_OBROTU = 0.5; // jaką część poprawki załatwia obrót auta zamiast przesunięcia
 
 // Cztery rogi auta w układzie gry.
 export function obrysAuta(stan) {
@@ -49,8 +47,9 @@ function najgorszyRog(stan, siec) {
   return wynik;
 }
 
-export function krokPoDrodze(stan, wejscie, dt, siec) {
-  let nowy = krok(stan, wejscie, dt);
+// nachylenie: stok w kierunku jazdy (patrz teren.js); 0 oznacza płaską drogę.
+export function krokPoDrodze(stan, wejscie, dt, siec, nachylenie = 0) {
+  let nowy = krok(stan, wejscie, dt, nachylenie);
   const uderzenie = najgorszyRog(nowy, siec);
   if (!uderzenie) return nowy;
 
@@ -61,45 +60,21 @@ export function krokPoDrodze(stan, wejscie, dt, siec) {
   const jz = p.z * zwrot;
   const wSciane = jx * uderzenie.nx + jz * uderzenie.nz;
 
-  if (wSciane > PROG_CZOLOWEGO && Math.abs(nowy.predkosc) < PREDKOSC_PRZEPYCHANIA) {
-    // Auto stoi nosem w krawędzi i napiera: zamiast odbijać się w kółko,
-    // powoli obraca się wzdłuż krawędzi, tak jak przy przepychaniu po ścianie.
-    const sx = jx - wSciane * uderzenie.nx;
-    const sz = jz - wSciane * uderzenie.nz;
-    const wPrawo = (sx * -p.z + sz * p.x) * zwrot;
-    const strona = Math.abs(wPrawo) > 0.02 ? Math.sign(wPrawo) : wejscie.skret || 1;
-    nowy = { ...nowy, kierunek: nowy.kierunek + strona * OBROT_PRZY_PRZEPYCHANIU * dt };
-  } else if (wSciane > PROG_CZOLOWEGO) {
-    nowy = { ...nowy, predkosc: -nowy.predkosc * ODBICIE };
+  // Uderzenie nigdy nie obraca auta: kierunek zmienia tylko kierowca (albo klawisz R).
+  if (wSciane > PROG_CZOLOWEGO) {
+    const odskok = Math.min(MAX_ODBICIE, Math.abs(nowy.predkosc) * ODBICIE);
+    nowy = { ...nowy, predkosc: -zwrot * odskok };
   } else if (wSciane > 0) {
-    // Otarcie: zostaje tylko ruch wzdłuż krawędzi, a auto ustawia się równolegle do niej.
-    const sx = jx - wSciane * uderzenie.nx;
-    const sz = jz - wSciane * uderzenie.nz;
-    nowy = {
-      ...nowy,
-      kierunek: Math.atan2(sx * zwrot, -sz * zwrot),
-      predkosc: nowy.predkosc * (1 - STRATA_PRZY_OTARCIU * wSciane),
-    };
+    // Otarcie: auto sunie bokiem po krawędzi i wytraca prędkość, tym szybciej, im ostrzej w nią celuje.
+    nowy = { ...nowy, predkosc: nowy.predkosc * Math.exp(-TARCIE_O_KRAWEDZ * wSciane * dt) };
   }
 
-  // Wsuwamy auto z powrotem na drogę, róg po rogu. Część poprawki to przesunięcie,
-  // a część obrót wokół środka auta, dzięki czemu wyślizguje się ono z ciasnych miejsc.
+  // Wsuwamy auto z powrotem na drogę, róg po rogu, samym przesunięciem.
   for (let i = 0; i < MAX_POPRAWEK; i++) {
     const rog = najgorszyRog(nowy, siec);
     if (!rog) return nowy;
     const ile = rog.zapas - ZAPAS;
-    const dx = rog.nx * ile;
-    const dz = rog.nz * ile;
-    // Tak przesuwa się ten róg, gdy auto obraca się o jeden radian w prawo.
-    const tx = -rog.rz;
-    const tz = rog.rx;
-    const obrot = ((dx * tx + dz * tz) / (tx * tx + tz * tz)) * UDZIAL_OBROTU;
-    nowy = {
-      ...nowy,
-      x: nowy.x + dx * (1 - UDZIAL_OBROTU * 0.5),
-      z: nowy.z + dz * (1 - UDZIAL_OBROTU * 0.5),
-      kierunek: nowy.kierunek + obrot,
-    };
+    nowy = { ...nowy, x: nowy.x + rog.nx * ile, z: nowy.z + rog.nz * ile };
   }
   if (!najgorszyRog(nowy, siec)) return nowy;
   // Ciasny kąt, z którego nie da się wsunąć: auto zostaje tam, gdzie stało.

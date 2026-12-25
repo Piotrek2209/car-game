@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { NAD_TERENEM } from './wstegi.js';
 
 const MAX_SKRET_KOL = 0.42; // radiany, ok. 24°
 const ODCHYLENIE_OPARCIA = 0.42; // radiany do tyłu, ok. 24°
@@ -105,6 +106,7 @@ function zbudujCien() {
   );
   cien.rotation.x = -Math.PI / 2;
   cien.position.y = 0.075;
+  cien.name = 'cien';
   return cien;
 }
 
@@ -119,6 +121,7 @@ export async function wczytajAuto() {
       kola.push(czesc);
     }
     if (!czesc.isMesh) return;
+    czesc.castShadow = true;
     if (czesc.material.name === 'karoseria') karoseria = czesc;
     if (czesc.material.transparent) {
       // Szkło rysujemy po wnętrzu i bez zapisu głębi, żeby było przez nie widać fotele.
@@ -138,4 +141,41 @@ export function ustawKola(auto, stan, dt) {
     kolo.rotation.x -= (stan.predkosc * dt) / kolo.userData.promien;
     if (kolo.userData.skretne) kolo.rotation.y = -stan.skret * MAX_SKRET_KOL;
   }
+}
+
+// Rozstaw kół (jak w modelu): na nich auto opiera się o teren.
+const OS_PRZEDNIA = 1.21; // m przed środkiem auta
+const OS_TYLNA = 1.363; // m za środkiem
+const POL_ROZSTAWU = 0.78;
+const SZYBKOSC_UKLADANIA = 14; // jak szybko nadwozie dogania pochylenie drogi
+
+// Stawia auto na terenie: wysokość i pochylenie biorą się z wysokości pod czterema kołami.
+// Zwraca wysokość, na której stoi środek auta.
+export function postawNaTerenie(auto, stan, teren, dt) {
+  const sin = Math.sin(stan.kierunek);
+  const cos = Math.cos(stan.kierunek);
+  // doPrzodu i wPrawo w metrach, liczone od środka auta.
+  const pod = (doPrzodu, wPrawo) =>
+    teren.wysokosc(
+      stan.x + sin * doPrzodu + cos * wPrawo,
+      stan.z - cos * doPrzodu + sin * wPrawo,
+    );
+  const lp = pod(OS_PRZEDNIA, -POL_ROZSTAWU);
+  const pp = pod(OS_PRZEDNIA, POL_ROZSTAWU);
+  const lt = pod(-OS_TYLNA, -POL_ROZSTAWU);
+  const pt = pod(-OS_TYLNA, POL_ROZSTAWU);
+  const przod = (lp + pp) / 2;
+  const tyl = (lt + pt) / 2;
+  const rozstawOsi = OS_PRZEDNIA + OS_TYLNA;
+  const y = tyl + ((przod - tyl) * OS_TYLNA) / rozstawOsi;
+  const nos = Math.atan2(przod - tyl, rozstawOsi);
+  const przechyl = Math.atan2((pp + pt - lp - lt) / 2, 2 * POL_ROZSTAWU);
+
+  const ile = 1 - Math.exp(-SZYBKOSC_UKLADANIA * dt);
+  auto.rotation.order = 'YXZ';
+  auto.rotation.y = -stan.kierunek;
+  auto.rotation.x += (nos - auto.rotation.x) * ile;
+  auto.rotation.z += (przechyl - auto.rotation.z) * ile;
+  auto.position.set(stan.x, y + NAD_TERENEM, stan.z);
+  return y;
 }

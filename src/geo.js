@@ -14,3 +14,10 @@ export function naMetry(lat, lon) {
     z: -(lat - RYNEK.lat) * METRY_NA_STOPIEN,
   };
 }
+
+export function naStopnie(x, z) {
+  return {
+    lat: RYNEK.lat - z / METRY_NA_STOPIEN,
+    lon: RYNEK.lon + x / (METRY_NA_STOPIEN * SKALA_WSCHOD),
+  };
+}

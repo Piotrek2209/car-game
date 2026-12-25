@@ -3,7 +3,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #9cc8ea;
+  background: #cfe1ee;
   color-scheme: dark;
   font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -30,7 +30,8 @@ body {
 #sterowanie {
   left: max(12px, env(safe-area-inset-left));
   top: max(12px, env(safe-area-inset-top));
-  max-width: calc(100% - 44px);
+  /* Po prawej zostaje miejsce na licznik klatek i przycisk jakości. */
+  max-width: calc(100% - 280px);
 }
 
 #predkosc {
@@ -91,4 +92,75 @@ kbd {
   font: inherit;
   font-weight: 600;
   text-align: center;
+}
+
+#ladowanie {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #cfe1ee;
+  color: #10202c;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+#ladowanie[hidden] {
+  display: none;
+}
+
+#postep {
+  width: min(320px, 70vw);
+  height: 10px;
+  accent-color: #1f6b3a;
+}
+
+#panel {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(12px, env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#panel[hidden] {
+  display: none;
+}
+
+#klatki {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(16 20 24 / 0.72);
+  color: #f2f4f5;
+  font-variant-numeric: tabular-nums;
+}
+
+#jakosc {
+  padding: 6px 12px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 8px;
+  background: rgb(16 20 24 / 0.72);
+  color: #f2f4f5;
+  font: inherit;
+  cursor: pointer;
+}
+
+#jakosc:hover {
+  background: rgb(40 48 56 / 0.85);
+}
+
+#jakosc:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* W wąskim oknie podpis źródeł zajmuje cały dół, więc prędkościomierz staje nad nim. */
+@media (max-width: 1100px) {
+  #predkosc {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 40px);
+  }
 }

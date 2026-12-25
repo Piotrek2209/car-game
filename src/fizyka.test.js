@@ -110,4 +110,41 @@ describe('krok', () => {
     krok(stan, { gaz: 1, hamulec: 0, skret: 1 }, DT);
     expect(stan).toEqual(kopia);
   });
+
+  describe('na wzniesieniu', () => {
+    const jedzPoStoku = (stan, wejscie, sekundy, nachylenie) => {
+      for (let t = 0; t < sekundy - 1e-9; t += DT) stan = krok(stan, wejscie, DT, nachylenie);
+      return stan;
+    };
+    const stoi = () => nowyStan({ x: 0, z: 0, kierunek: 0 });
+
+    it('pod górę auto przyspiesza wolniej niż z góry', () => {
+      const podGore = jedzPoStoku(stoi(), GAZ, 1, 0.1).predkosc;
+      const poPlaskim = jedzPoStoku(stoi(), GAZ, 1, 0).predkosc;
+      const zGory = jedzPoStoku(stoi(), GAZ, 1, -0.1).predkosc;
+      expect(podGore).toBeLessThan(poPlaskim - 0.5);
+      expect(zGory).toBeGreaterThan(poPlaskim + 0.5);
+    });
+
+    it('na luzie pod górę zwalnia szybciej niż po płaskim', () => {
+      const podGore = jedzPoStoku(zPredkoscia(60), LUZ, 2, 0.1).predkosc;
+      const poPlaskim = jedzPoStoku(zPredkoscia(60), LUZ, 2, 0).predkosc;
+      expect(podGore).toBeLessThan(poPlaskim - 1);
+    });
+
+    it('zatrzymane auto stoi na stoku i nie stacza się samo', () => {
+      const naStoku = jedzPoStoku(stoi(), LUZ, 5, 0.15);
+      expect(naStoku.predkosc).toBe(0);
+      const poWytraceniu = jedzPoStoku(zPredkoscia(20), LUZ, 30, 0.15);
+      expect(poWytraceniu.predkosc).toBe(0);
+    });
+
+    it('z górki też nie przekracza 150 km/h', () => {
+      let stan = stoi();
+      for (let t = 0; t < 60; t += DT) {
+        stan = krok(stan, GAZ, DT, -0.2);
+        expect(stan.predkosc * KMH).toBeLessThanOrEqual(150 + 1e-6);
+      }
+    });
+  });
 });

@@ -17,12 +17,13 @@ const PRZYSPIESZENIE_WSTECZ = 5;
 const OPOR_TOCZENIA = 0.8; // m/s²
 const OPOR_POWIETRZA = 0.0012; // 1/m, mnożone przez kwadrat prędkości
 const SZYBKOSC_KIEROWNICY = 8; // ile pełnych wychyleń kół na sekundę
-const MIN_PROMIEN = 5; // m, najciaśniejszy zakręt przy wolnej jeździe
+const MIN_PROMIEN = 6.5; // m, najciaśniejszy zakręt przy wolnej jeździe
 // Największe przyspieszenie boczne, jakie utrzymają opony. Im szybciej jedzie auto,
 // tym szerszy łuk musi zatoczyć, żeby go nie przekroczyć.
-const PRZYCZEPNOSC = 35; // m/s²
+const PRZYCZEPNOSC = 27; // m/s²
 // Jaka część siły bocznej w zakręcie zamienia się w hamowanie (opony trą o asfalt).
 const OPOR_W_ZAKRECIE = 0.15;
+const GRAWITACJA = 9.81; // m/s²
 
 function ciag(v) {
   const zapas = (MAX_PREDKOSC - v) / (MAX_PREDKOSC - POCZATEK_SLABNIECIA);
@@ -51,13 +52,23 @@ function nowaPredkosc(v, wejscie, dt) {
   return Math.abs(v) <= spadek ? 0 : v - Math.sign(v) * spadek;
 }
 
+// Stok ciągnie auto w dół: pod górę odbiera prędkość, z góry jej dodaje.
+// Zatrzymane auto stoi w miejscu (jak z włączonym „Hold”), więc samo się nie stoczy.
+function zeStokiem(v, nachylenie, dt) {
+  if (v === 0 || nachylenie === 0) return v;
+  const nowa = v - (GRAWITACJA * nachylenie * dt) / Math.hypot(1, nachylenie);
+  if (Math.sign(nowa) !== Math.sign(v)) return 0;
+  return Math.max(-MAX_WSTECZ, Math.min(MAX_PREDKOSC, nowa));
+}
+
 function zblizDo(wartosc, cel, maxZmiana) {
   return wartosc + Math.max(-maxZmiana, Math.min(maxZmiana, cel - wartosc));
 }
 
-export function krok(stan, wejscie, dt) {
+// nachylenie: ile metrów w górę na metr jazdy w kierunku, w którym patrzy auto.
+export function krok(stan, wejscie, dt, nachylenie = 0) {
   const skret = zblizDo(stan.skret, wejscie.skret, SZYBKOSC_KIEROWNICY * dt);
-  let v = nowaPredkosc(stan.predkosc, wejscie, dt);
+  let v = zeStokiem(nowaPredkosc(stan.predkosc, wejscie, dt), nachylenie, dt);
   const promien = Math.max(MIN_PROMIEN, (v * v) / PRZYCZEPNOSC);
   const tarcie = ((v * v) / promien) * Math.abs(skret) * OPOR_W_ZAKRECIE * dt;
   v = Math.abs(v) <= tarcie ? 0 : v - Math.sign(v) * tarcie;

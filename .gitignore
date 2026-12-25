@@ -161,3 +161,6 @@ vite.config.ts.timestamp-*
 
 # Pliki źródłowe modelu auta (duże, potrzebne tylko do `npm run auto`)
 zrodla/
+
+# Zdjęcia lotnicze kafli (ok. 50 MB); odtwarza je „npm run zdjecia”
+public/data/zdjecia/

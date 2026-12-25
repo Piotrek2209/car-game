@@ -6,7 +6,8 @@ import { utworzSiec } from './siec.js';
 // Założenia:
 // - krokPoDrodze(stan, wejscie, dt, siec) = krok fizyki + niewidzialne ściany na krawędziach dróg
 // - auto to prostokąt; obrysAuta(stan) zwraca jego cztery rogi i żaden nie może wyjść poza drogę
-// - otarcie pod małym kątem: auto zwalnia i jedzie dalej wzdłuż krawędzi
+// - otarcie pod małym kątem: auto zwalnia i sunie wzdłuż krawędzi
+// - żadne uderzenie nie obraca auta; prostuje je tylko wrocNaDroge (klawisz R)
 // - uderzenie czołowe: auto odbija się, czyli jego prędkość zmienia znak i mocno maleje
 // - wrocNaDroge(stan, siec): auto staje na osi najbliższej drogi, przodem w tę samą stronę co wcześniej
 // - poza zakresem: obrażenia, zderzenia z budynkami, nachylenie terenu
@@ -36,16 +37,24 @@ describe('krokPoDrodze', () => {
     expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(10, 6);
   });
 
-  it('auto skierowane skosem w krawędź po 10 s nadal jest na drodze, a uderzenie je spowolniło', () => {
+  it('auto skierowane skosem w krawędź po 10 s nadal jest na drodze, a otarcie je spowalnia', () => {
     let stan = nowyStan({ x: 0, z: -10, kierunek: Math.PI / 6 });
-    let spadekPoUderzeniu = 0;
     for (let t = 0; t < 10; t += DT) {
-      const przed = stan.predkosc;
       stan = krokPoDrodze(stan, GAZ, DT, siec);
       oczekujCalegoAutaNaDrodze(stan);
-      spadekPoUderzeniu = Math.max(spadekPoUderzeniu, przed - stan.predkosc);
     }
-    expect(spadekPoUderzeniu).toBeGreaterThan(1);
+    // Bez krawędzi auto po 10 s gazu jechałoby ponad 40 m/s.
+    expect(stan.predkosc).toBeGreaterThan(0);
+    expect(stan.predkosc).toBeLessThan(10);
+  });
+
+  it('uderzenie w krawędź nie obraca auta: bez skrętu kierunek zostaje taki sam', () => {
+    for (const kat of [Math.PI / 12, Math.PI / 6, Math.PI / 3, Math.PI / 2]) {
+      let stan = nowyStan({ x: 0, z: -10, kierunek: kat });
+      for (let t = 0; t < 6; t += DT) stan = krokPoDrodze(stan, GAZ, DT, siec);
+      expect(stan.kierunek).toBeCloseTo(kat, 9);
+      oczekujCalegoAutaNaDrodze(stan);
+    }
   });
 
   it('auto jadące prosto w koniec ślepej ulicy odbija się i zostaje na drodze', () => {

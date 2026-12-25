@@ -1,7 +1,7 @@
 // Wybór miejsca, w którym auto zaczyna grę.
 import { nowyStan } from './fizyka.js';
 
-const DLA_AUT = new Set([
+export const DLA_AUT = new Set([
   'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street', 'service',
 ]);
 

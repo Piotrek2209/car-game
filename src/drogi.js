@@ -37,6 +37,7 @@ export function drogiZOsm(odpowiedz) {
       nazwa: el.tags.name ?? null,
       rodzaj,
       szerokosc: szerokoscDla(rodzaj),
+      most: Boolean(el.tags.bridge) && el.tags.bridge !== 'no',
       punkty: el.geometry.map((p) => naMetry(p.lat, p.lon)),
     });
   }

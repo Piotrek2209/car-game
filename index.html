@@ -3,12 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#9cc8ea" />
+    <meta name="theme-color" content="#cfe1ee" />
     <title>Roadster po gminie Mstów</title>
     <link rel="stylesheet" href="/src/styl.css" />
   </head>
   <body>
-    <canvas id="gra" role="img" aria-label="Widok gry: auto na ulicach Mstowa"></canvas>
+    <canvas id="gra" role="img" aria-label="Widok gry: auto na drogach gminy Mstów"></canvas>
+    <div id="ladowanie" role="status">
+      <label for="postep">Ładuję mapę gminy Mstów…</label>
+      <progress id="postep" max="1" value="0"></progress>
+    </div>
     <p id="komunikat" role="status" aria-live="polite" hidden></p>
     <p id="predkosc" hidden><span id="predkosc-liczba">0</span>&nbsp;km/h</p>
     <p id="sterowanie">
@@ -16,9 +20,17 @@
       · <kbd>R</kbd> powrót na środek drogi
       · przeciągnij myszą, żeby obrócić kamerę
     </p>
+    <div id="panel" hidden>
+      <span id="klatki" aria-hidden="true">– kl./s</span>
+      <button id="jakosc" type="button" aria-pressed="true">Jakość: wysoka</button>
+    </div>
     <p id="zrodlo">
       Mapa: ©&nbsp;autorzy
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" translate="no">OpenStreetMap</a>
+      · wysokości terenu:
+      <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener" translate="no">Mapzen</a>
+      · zdjęcia lotnicze:
+      <a href="https://www.geoportal.gov.pl" target="_blank" rel="noopener" translate="no">Geoportal</a>
     </p>
     <script type="module" src="/src/main.js"></script>
   </body>
