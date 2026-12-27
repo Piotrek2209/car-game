@@ -9,7 +9,9 @@
     "auto": "node scripts/przygotuj-auto.js",
     "test": "vitest run",
     "zdjecia": "node scripts/pobierz-zdjecia.js",
-    "budynki": "node scripts/pobierz-budynki3d.js"
+    "budynki": "node scripts/pobierz-budynki3d.js",
+    "bdot": "node scripts/pobierz-bdot.js",
+    "zrzut": "node scripts/zrzut.js"
   },
   "dependencies": {
     "three": "^0.188.0"
@@ -18,6 +20,7 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.1",
     "pngjs": "^7.0.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"

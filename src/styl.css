@@ -15,8 +15,6 @@ body {
   touch-action: none;
 }
 
-#sterowanie,
-#zrodlo,
 #predkosc,
 #komunikat {
   position: fixed;
@@ -27,19 +25,11 @@ body {
   color: #f2f4f5;
 }
 
-#sterowanie {
-  left: max(12px, env(safe-area-inset-left));
-  top: max(12px, env(safe-area-inset-top));
-  /* Po prawej zostaje miejsce na licznik klatek i przycisk jakości. */
-  max-width: calc(100% - 280px);
-}
-
 #predkosc {
-  left: 50%;
+  right: max(12px, env(safe-area-inset-right));
   bottom: max(12px, env(safe-area-inset-bottom));
   padding: 8px 16px;
   font-size: 16px;
-  transform: translateX(-50%);
 }
 
 #predkosc-liczba {
@@ -50,26 +40,6 @@ body {
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: right;
-}
-
-#zrodlo {
-  right: max(12px, env(safe-area-inset-right));
-  bottom: max(12px, env(safe-area-inset-bottom));
-  font-size: 12px;
-}
-
-#zrodlo a {
-  color: #cfe6ff;
-}
-
-#zrodlo a:hover {
-  color: #fff;
-}
-
-#zrodlo a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-  border-radius: 2px;
 }
 
 #komunikat {
@@ -139,28 +109,14 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-#jakosc {
-  padding: 6px 12px;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: 8px;
-  background: rgb(16 20 24 / 0.72);
-  color: #f2f4f5;
-  font: inherit;
-  cursor: pointer;
+/* Lekko przyciemnione rogi obrazu, jak w obiektywie aparatu. */
+#winieta {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgb(8 10 16 / 0.34) 100%);
 }
 
-#jakosc:hover {
-  background: rgb(40 48 56 / 0.85);
-}
-
-#jakosc:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
-
-/* W wąskim oknie podpis źródeł zajmuje cały dół, więc prędkościomierz staje nad nim. */
-@media (max-width: 1100px) {
-  #predkosc {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 40px);
-  }
+#gra {
+  filter: contrast(1.07) saturate(0.97);
 }

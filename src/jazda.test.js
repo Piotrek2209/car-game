@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { krokPoDrodze, obrysAuta, wrocNaDroge } from './jazda.js';
+import { krokPoDrodze, obrysAuta, POBOCZE, wrocNaDroge } from './jazda.js';
 import { nowyStan } from './fizyka.js';
 import { utworzSiec } from './siec.js';
 
@@ -21,7 +21,8 @@ const siec = utworzSiec([
 
 function oczekujCalegoAutaNaDrodze(stan) {
   for (const rog of obrysAuta(stan)) {
-    expect(siec.odlegloscDoKrawedzi(rog.x, rog.z)).toBeGreaterThanOrEqual(-1e-6);
+    // Auto może wyjechać za krawędź jezdni najwyżej na szerokość pobocza.
+    expect(siec.odlegloscDoKrawedzi(rog.x, rog.z)).toBeGreaterThanOrEqual(-POBOCZE - 1e-6);
   }
 }
 
@@ -100,5 +101,19 @@ describe('wrocNaDroge', () => {
     const naPoludnie = wrocNaDroge(nowyStan({ x: 2, z: -50, kierunek: Math.PI - 0.3 }), siec);
     expect(Math.cos(naPolnoc.kierunek)).toBeCloseTo(1, 6);
     expect(Math.cos(naPoludnie.kierunek)).toBeCloseTo(-1, 6);
+  });
+});
+
+describe('krokPoDrodze na moście', () => {
+  const most = utworzSiec([
+    { rodzaj: 'residential', szerokosc: 6, most: true, punkty: [{ x: 0, z: 0 }, { x: 0, z: -300 }] },
+  ]);
+
+  it('na moście ściana stoi przy samej krawędzi jezdni, bez pobocza', () => {
+    let stan = nowyStan({ x: 0, z: -100, kierunek: Math.PI / 6 });
+    for (let i = 0; i < 600; i++) stan = krokPoDrodze(stan, { gaz: 1, hamulec: 0, skret: 0 }, 1 / 60, most);
+    for (const rog of obrysAuta(stan)) {
+      expect(most.odlegloscDoKrawedzi(rog.x, rog.z)).toBeGreaterThanOrEqual(-1e-6);
+    }
   });
 });

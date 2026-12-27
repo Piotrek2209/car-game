@@ -36,12 +36,20 @@ export function zbieracz() {
   const pozycje = [];
   const uv = [];
   const info = [];
+  const wys = [];
+  // Poziom gruntu budowanego właśnie domu; z niego shader liczy zabrudzenie dołu ścian.
+  let grunt = null;
   const wierzcholek = (p, u, v, kafelek, o) => {
     pozycje.push(p[0], p[1], p[2]);
+    wys.push(grunt === null ? 99 : p[1] - grunt);
     uv.push(u, v);
     info.push(Math.min(255, o[0] * 220), Math.min(255, o[1] * 220), Math.min(255, o[2] * 220), kafelek);
   };
   return {
+    // Ustawia poziom gruntu dla kolejnych wierzchołków (null: bez zabrudzeń przy ziemi).
+    naGruncie(poziom) {
+      grunt = poziom;
+    },
     // Czworokąt a-b-c-d (dookoła); kafelek powtarza się uw × uh razy.
     czworokat(a, b, c, d, kafelek, odcien, uw = 1, uh = 1) {
       const rogi = [[a, 0, 0], [b, uw, 0], [c, uw, uh], [d, 0, uh]];
@@ -62,6 +70,7 @@ export function zbieracz() {
       geometria.setAttribute('position', new THREE.Float32BufferAttribute(pozycje, 3));
       geometria.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geometria.setAttribute('info', new THREE.Uint8BufferAttribute(info, 4));
+      geometria.setAttribute('wys', new THREE.Float32BufferAttribute(wys, 1));
       geometria.computeVertexNormals();
       const siatka = new THREE.Mesh(geometria, material);
       siatka.castShadow = true;
@@ -91,19 +100,45 @@ export function narzedziaSciany(z, F, dlugosc) {
     mur: (y0, y1, kafelek, odcien, skala = 3) => lico(0, dlugosc, y0, y1, 0, kafelek, odcien, dlugosc / skala, (y1 - y0) / skala),
     // Okno: szyba, opaska dookoła i parapet. s = środek, y = dół szyby.
     okno(s, y, w, h, rama, kafelek = K.okno) {
-      const o = 0.09;
-      lico(s - w / 2, s + w / 2, y, y + h, 0.03, kafelek, BIALY);
-      lico(s - w / 2 - o, s + w / 2 + o, y + h, y + h + o, 0.06, K.biel, rama);
-      lico(s - w / 2 - o, s - w / 2, y, y + h, 0.06, K.biel, rama);
-      lico(s + w / 2, s + w / 2 + o, y, y + h, 0.06, K.biel, rama);
-      plyta(s - w / 2 - o - 0.05, s + w / 2 + o + 0.05, y - 0.07, y, 0.16, K.biel, rama);
+      // Opaska wystaje ze ściany jak prawdziwa: ma boki i rzuca cień, a szyba siedzi w jej głębi.
+      const o = 0.12;
+      const g = 0.1;
+      lico(s - w / 2, s + w / 2, y, y + h, 0.015, kafelek, BIALY);
+      plyta(s - w / 2 - o, s + w / 2 + o, y + h, y + h + o + 0.03, g + 0.02, K.biel, rama);
+      plyta(s - w / 2 - o, s - w / 2, y, y + h, g, K.biel, rama);
+      plyta(s + w / 2, s + w / 2 + o, y, y + h, g, K.biel, rama);
+      // Wewnętrzne boki opaski: to one dają wrażenie wnęki.
+      z.czworokat(F(s - w / 2, y, 0.015), F(s - w / 2, y, g), F(s - w / 2, y + h, g), F(s - w / 2, y + h, 0.015), K.biel, rama);
+      z.czworokat(F(s + w / 2, y, g), F(s + w / 2, y, 0.015), F(s + w / 2, y + h, 0.015), F(s + w / 2, y + h, g), K.biel, rama);
+      z.czworokat(F(s - w / 2, y + h, 0.015), F(s + w / 2, y + h, 0.015), F(s + w / 2, y + h, g), F(s - w / 2, y + h, g), K.biel, [rama[0] * 0.7, rama[1] * 0.7, rama[2] * 0.7]);
+      // Parapet: gruba płyta z blachy wystająca przed opaskę.
+      plyta(s - w / 2 - o - 0.04, s + w / 2 + o + 0.04, y - 0.06, y, 0.22, K.biel, [0.8, 0.8, 0.8]);
+      z.czworokat(F(s - w / 2 - o - 0.04, y - 0.06, 0), F(s + w / 2 + o + 0.04, y - 0.06, 0), F(s + w / 2 + o + 0.04, y - 0.06, 0.22), F(s - w / 2 - o - 0.04, y - 0.06, 0.22), K.biel, [0.5, 0.5, 0.5]);
+    },
+    // Betonowy schodek przed drzwiami i daszek nad nimi.
+    wejscie(s, y, w, h) {
+      const SZARY = [0.74, 0.73, 0.71];
+      plyta(s - w / 2 - 0.35, s + w / 2 + 0.35, -0.4, y + 0.02, 0.85, K.beton, SZARY);
+      plyta(s - w / 2 - 0.2, s + w / 2 + 0.2, -0.4, y - 0.14, 1.2, K.beton, SZARY);
+      const d0 = y + h + 0.22;
+      const lewy = s - w / 2 - 0.3;
+      const prawy = s + w / 2 + 0.3;
+      // Daszek: skośna płyta z blachy i dwa trójkątne wsporniki.
+      z.czworokat(F(lewy, d0 + 0.22, 0), F(prawy, d0 + 0.22, 0), F(prawy, d0, 0.8), F(lewy, d0, 0.8), K.blacha, [0.5, 0.42, 0.4]);
+      z.czworokat(F(lewy, d0, 0.8), F(prawy, d0, 0.8), F(prawy, d0 - 0.06, 0.8), F(lewy, d0 - 0.06, 0.8), K.biel, [0.4, 0.35, 0.33]);
+      for (const bok of [lewy + 0.05, prawy - 0.05]) {
+        z.trojkatUv([F(bok, d0 - 0.45, 0.02), F(bok, d0 + 0.2, 0.02), F(bok, d0, 0.78)], [[0, 0], [0, 1], [1, 1]], K.biel, [0.35, 0.32, 0.3]);
+      }
     },
     drzwi(s, y, w, h, rama, kafelek = K.drzwi, odcien = BIALY) {
-      const o = 0.1;
-      lico(s - w / 2, s + w / 2, y, y + h, 0.04, kafelek, odcien);
-      lico(s - w / 2 - o, s + w / 2 + o, y + h, y + h + o, 0.07, K.biel, rama);
-      lico(s - w / 2 - o, s - w / 2, y, y + h, 0.07, K.biel, rama);
-      lico(s + w / 2, s + w / 2 + o, y, y + h, 0.07, K.biel, rama);
+      const o = 0.12;
+      const g = 0.11;
+      lico(s - w / 2, s + w / 2, y, y + h, 0.02, kafelek, odcien);
+      plyta(s - w / 2 - o, s + w / 2 + o, y + h, y + h + o, g + 0.02, K.biel, rama);
+      plyta(s - w / 2 - o, s - w / 2, y, y + h, g, K.biel, rama);
+      plyta(s + w / 2, s + w / 2 + o, y, y + h, g, K.biel, rama);
+      z.czworokat(F(s - w / 2, y, 0.02), F(s - w / 2, y, g), F(s - w / 2, y + h, g), F(s - w / 2, y + h, 0.02), K.biel, rama);
+      z.czworokat(F(s + w / 2, y, g), F(s + w / 2, y, 0.02), F(s + w / 2, y + h, 0.02), F(s + w / 2, y + h, g), K.biel, rama);
     },
   };
 }

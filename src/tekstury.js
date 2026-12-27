@@ -43,17 +43,18 @@ export function drzwi() {
 }
 
 // Zdjęcie lotnicze kafla; gdy pliku nie ma, obietnica zwraca null.
-export function zdjecieKafla(klucz) {
+// ostre: wersja o podwójnej rozdzielczości (wysoka jakość); gdy jej nie ma, bierzemy zwykłą.
+export function zdjecieKafla(klucz, ostre = false) {
   return new Promise((gotowe) => {
     wczytywacz.load(
-      `/data/zdjecia/${klucz}.jpg`,
+      `/data/${ostre ? 'zdjecia-hd' : 'zdjecia'}/${klucz}.jpg`,
       (tekstura) => {
         tekstura.colorSpace = THREE.SRGBColorSpace;
         tekstura.anisotropy = 8;
         gotowe(tekstura);
       },
       undefined,
-      () => gotowe(null),
+      () => (ostre ? zdjecieKafla(klucz).then(gotowe) : gotowe(null)),
     );
   });
 }
@@ -105,36 +106,5 @@ export function szyba() {
   const t = new THREE.CanvasTexture(p);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return t;
-}
-
-// Plamki liści w odcieniach szarości; kolor nadaje potem drzewo.
-export function listowie() {
-  const R = 128;
-  const [p, c] = plotno(R);
-  c.fillStyle = '#8c8c8c';
-  c.fillRect(0, 0, R, R);
-  for (let i = 0; i < 900; i++) {
-    const jasnosc = 70 + Math.floor(los(i, 4, 12) * 185);
-    c.fillStyle = `rgb(${jasnosc},${jasnosc},${jasnosc})`;
-    c.beginPath();
-    c.arc(los(i, 5, 12) * R, los(i, 6, 12) * R, 2 + los(i, 7, 12) * 4, 0, Math.PI * 2);
-    c.fill();
-  }
-  return powtarzalna(new THREE.CanvasTexture(p));
-}
-
-// Pionowy gradient nieba: od błękitu w zenicie do jasnej mgiełki przy horyzoncie.
-export function gradientNieba(zenit, horyzont) {
-  const [p, c] = plotno(256);
-  const g = c.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, zenit);
-  g.addColorStop(0.42, '#7fb1e3');
-  g.addColorStop(0.5, horyzont);
-  g.addColorStop(1, horyzont);
-  c.fillStyle = g;
-  c.fillRect(0, 0, 256, 256);
-  const t = new THREE.CanvasTexture(p);
-  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

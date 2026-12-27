@@ -3,7 +3,7 @@
 Uruchamianie: python3 scripts/zbuduj-atlas.py <folder z rozpakowanymi teksturami ambientCG>
 Folder ma zawierać podfoldery o nazwach tekstur (np. Plaster001) z plikiem *_Color.jpg.
 Atlas to 8 × 8 kafelków po 384 px; numery kafelków są w src/atlas.js.
-Okna, drzwi i brama garażowa są rysowane tutaj, bez żadnych zdjęć.
+Okna, drzwi i brama są tu rysowane tylko zastępczo: scripts/wstaw-zdjecia-do-atlasu.py podmienia je potem na fotografie.
 """
 import sys
 from pathlib import Path

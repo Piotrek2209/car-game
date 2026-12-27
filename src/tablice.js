@@ -23,7 +23,7 @@ function materialy() {
   c.font = 'bold 150px "Helvetica Neue", Arial, sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText('Gmina Mstów', plotno.width / 2, plotno.height / 2 + 8);
+  c.fillText('Koniec trasy', plotno.width / 2, plotno.height / 2 + 8);
   const napis = new THREE.CanvasTexture(plotno);
   napis.colorSpace = THREE.SRGBColorSpace;
   napis.anisotropy = 8;

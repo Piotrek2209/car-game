@@ -28,7 +28,7 @@ export function utworzSiec(drogi) {
       const dz = b.z - a.z;
       const dl2 = dx * dx + dz * dz;
       if (dl2 === 0) continue;
-      const o = { ax: a.x, az: a.z, dx, dz, dl2, pol };
+      const o = { ax: a.x, az: a.z, dx, dz, dl2, pol, most: Boolean(droga.most) };
       odcinki.push(o);
       for (let kx = kratka(Math.min(a.x, b.x) - pol); kx <= kratka(Math.max(a.x, b.x) + pol); kx++) {
         for (let kz = kratka(Math.min(a.z, b.z) - pol); kz <= kratka(Math.max(a.z, b.z) + pol); kz++) {
@@ -72,6 +72,7 @@ export function utworzSiec(drogi) {
       z: n.rzut.z,
       kierunek: Math.atan2(n.o.dx, -n.o.dz),
       polSzerokosci: n.o.pol,
+      most: n.o.most,
       odleglosc: n.rzut.odleglosc,
     };
   }

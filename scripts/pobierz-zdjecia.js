@@ -1,18 +1,25 @@
 // Pobiera zdjęcia lotnicze (ortofotomapę) z Geoportalu dla każdego kafla mapy.
-// Uruchamianie: npm run zdjecia (po „npm run mapa”). Pobrane już kafle są pomijane.
+// Każdy kafel w dwóch wersjach: ostrej (pół metra terenu na piksel) do wysokiej jakości
+// i mniejszej do niskiej. Uruchamianie: npm run zdjecia (po „npm run mapa”).
+// Pobrane już kafle są pomijane.
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { naStopnie } from '../src/geo.js';
 
 const DANE = new URL('../public/data/', import.meta.url);
 const USLUGA = 'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution';
-const PIKSELI = 1024; // na bok kafla, czyli ok. 1 m terenu na piksel
+// folder → liczba pikseli na bok kafla
+const WERSJE = { 'zdjecia-hd': 2048, zdjecia: 1024 };
 const NARAZ = 4;
+const KAFLE_RYNKU = new Set(['0_0', '-1_0', '0_-1', '-1_-1']);
 
 const indeks = JSON.parse(await readFile(new URL('gmina.json', DANE), 'utf8'));
-await mkdir(new URL('zdjecia/', DANE), { recursive: true });
+for (const folder of Object.keys(WERSJE)) await mkdir(new URL(`${folder}/`, DANE), { recursive: true });
 
-async function pobierz(klucz) {
-  const plik = new URL(`zdjecia/${klucz}.jpg`, DANE);
+async function pobierz(klucz, folder) {
+  // Cztery kafle stykające się w rynku dostają w ostrej wersji pełną rozdzielczość zdjęcia
+  // (25 cm na piksel), żeby było widać wzór bruku na płycie rynku.
+  const PIKSELI = folder === 'zdjecia-hd' && KAFLE_RYNKU.has(klucz) ? 4096 : WERSJE[folder];
+  const plik = new URL(`${folder}/${klucz}.jpg`, DANE);
   try {
     await access(plik);
     return false;
@@ -42,15 +49,15 @@ async function pobierz(klucz) {
   throw ostatniBlad;
 }
 
-const kolejka = [...indeks.kafle];
+const kolejka = Object.keys(WERSJE).flatMap((folder) => indeks.kafle.map((klucz) => [klucz, folder]));
 let pobrane = 0;
 let bledy = 0;
 await Promise.all(
   Array.from({ length: NARAZ }, async () => {
     while (kolejka.length > 0) {
-      const klucz = kolejka.shift();
+      const [klucz, folder] = kolejka.shift();
       try {
-        if (await pobierz(klucz)) pobrane++;
+        if (await pobierz(klucz, folder)) pobrane++;
       } catch (blad) {
         bledy++;
         console.warn(`Kafel ${klucz}: ${blad.message}`);

@@ -21,3 +21,8 @@ export function naStopnie(x, z) {
     lon: RYNEK.lon + x / (METRY_NA_STOPIEN * SKALA_WSCHOD),
   };
 }
+
+// Centrum Mstowa: w tym promieniu od rynku ulice mają krawężniki, chodniki i latarnie,
+// a domy stoją przy samej ulicy, bez płotów.
+export const PROMIEN_CENTRUM = 330; // m
+export const wCentrum = (x, z) => Math.hypot(x, z) < PROMIEN_CENTRUM;

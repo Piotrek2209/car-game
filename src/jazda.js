@@ -1,5 +1,6 @@
 // Jazda po sieci dróg: krok fizyki plus niewidzialne ściany na krawędziach.
 import { krok, nowyStan, przod } from './fizyka.js';
+import { wCentrum } from './geo.js';
 
 // Obrys auta do kolizji, odrobinę mniejszy niż karoseria (4,2 × 1,9 m),
 // żeby dało się skręcać w trzymetrowe ścieżki.
@@ -12,6 +13,11 @@ const MAX_ODBICIE = 1.5; // m/s; szybciej auto nie odskoczy nawet po mocnym uder
 const TARCIE_O_KRAWEDZ = 6; // 1/s; jak szybko otarcie o krawędź wytraca prędkość
 const ZAPAS = 0.002; // m; tyle w głąb drogi wsuwamy róg po zderzeniu
 const MAX_POPRAWEK = 12;
+// Niewidzialna ściana stoi tyle za krawędzią jezdni: można zjechać na pobocze i trawę obok.
+// Na mostach ściana zostaje przy samej krawędzi, tam gdzie barierki.
+export const POBOCZE = 2; // m
+// W centrum jezdnię ogranicza krawężnik: auto może najwyżej o niego zahaczyć.
+const PRZY_KRAWEZNIKU = 0.25; // m
 
 // Cztery rogi auta w układzie gry.
 export function obrysAuta(stan) {
@@ -32,14 +38,15 @@ export function obrysAuta(stan) {
 function najgorszyRog(stan, siec) {
   let wynik = null;
   for (const rog of obrysAuta(stan)) {
-    const zapas = siec.odlegloscDoKrawedzi(rog.x, rog.z);
-    if (zapas >= 0 || (wynik && zapas >= wynik.zapas)) continue;
     const os = siec.najblizszaOs(rog.x, rog.z);
     if (!os || os.odleglosc === 0) continue;
+    const margines = os.most ? 0 : wCentrum(rog.x, rog.z) ? PRZY_KRAWEZNIKU : POBOCZE;
+    const zapas = os.polSzerokosci + margines - os.odleglosc;
+    if (zapas >= 0 || (wynik && zapas >= wynik.zapas)) continue;
     wynik = {
       rx: rog.x - stan.x,
       rz: rog.z - stan.z,
-      zapas: os.polSzerokosci - os.odleglosc,
+      zapas,
       nx: (rog.x - os.x) / os.odleglosc,
       nz: (rog.z - os.z) / os.odleglosc,
     };
